@@ -5,14 +5,15 @@ import re
 import socket
 import time
 import xml.etree.ElementTree as ET
+from collections import Counter
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
-from trendspyg import download_google_trends_comparison, download_google_trends_interest_over_time
+from trendspyg import download_google_trends_comparison, download_google_trends_csv, download_google_trends_explore, download_google_trends_interest_over_time
 
-from checks import on_site
+from checks import BRANDS, on_site
 
 TARGET = 1000
 HEADERS = {"User-Agent": "RankDesk/1.0 (content planning)"}
@@ -20,6 +21,9 @@ CACHE = {"cache": "disk", "cache_ttl": 30 * 86400}
 NEWS = {"market-analysis", "trade-news", "company-news", "market-insights"}
 STOP = set("a an the of to in on for and or is are was be do does how what why when which who it its your you with vs from by at as can should "
            "explained guide complete best top need know".split())
+FLUFF = set("unlock potential smarter discover powerful award winning welcome learn more click join today world leading choose ultimate experience".split())
+COMMON = set("new year day time open close happy christmas world general today week live home free first".split())
+FOREIGN = set("con de el la los para como que en di untuk cara apa und der die das les des pour".split())
 SAME = {"robot": "bot", "ea": "bot", "fx": "forex", "stock": "share", "strategies": "strategy", "indices": "index", "currencies": "currency"}
 
 
@@ -46,7 +50,89 @@ def autocomplete(seed):
     return [seed.strip().lower()] + [p.strip().lower() for p in r.json()[1]]
 
 
+# ---------- What to look for ----------
+def phrases(text, drop=()):
+    """Two and three word phrases, never across punctuation and never starting or ending with a filler word."""
+    for part in re.split(r"[^\w\s'&+-]|\s[-–]\s", text.lower()):
+        w = re.findall(r"[a-z0-9][a-z0-9'&+-]*", part)
+        for n in (2, 3):
+            for g in zip(*(w[i:] for i in range(n))):
+                if not any(x in STOP or x in FLUFF or x in drop for x in g) and not g[0].isdigit():
+                    yield " ".join(g)
+
+
+def distinct(items, limit):
+    """The first few, leaving out the same words in another order."""
+    seen, out = set(), []
+    for p in items:
+        key = frozenset(tokens(p))
+        if key and key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out[:limit]
+
+
+def site_topics(titles, brand, limit=8):
+    """The subjects a website writes about most, from its page titles."""
+    drop = set(brand.lower().split())
+    count = Counter(p for t in titles for p in {p for p in phrases(t, drop) if p.count(" ") == 1})
+    return distinct([p for p, n in count.most_common() if n > 1], limit)
+
+
+def product_seeds(facts, brand, limit=7):
+    """What a product page is about: its address, title and main heading first, then words it repeats."""
+    drop = set(brand.lower().split())
+    main = Counter(p for t in (facts["slug"], facts["h1"], facts["title"]) for p in phrases(t, drop))
+    count = Counter({p: 5 * n for p, n in main.items()})
+    for h in facts["headings"]:
+        count.update(2 * list(phrases(h, drop)))
+    count.update(phrases(facts["text"], drop))
+    slug = " ".join(w for w in facts["slug"].lower().split() if w not in drop)
+    # A piece of the address, such as "size calculator" from "position size calculator", would bring unrelated searches
+    return distinct([slug] + [p for p, n in count.most_common() if n >= 4 and p not in slug], limit)
+
+
+def fits_page(kw, facts):
+    """How well a suggestion suits the product, from 0 (it only shares a word) to 1 (the page covers all of it)."""
+    main = tokens(" ".join((facts["slug"], facts["h1"], facts["title"])))
+    page = main | tokens(" ".join([*facts["headings"], facts["description"], facts["text"]]))
+    want = tokens(kw)
+    share = len(want & page) / len(want)
+    return share if want & main and share >= (0.6 if facts["text"] else 0.5) else 0
+
+
+def names_brand(kw, allowed=(), page=""):
+    """True when a search names another company, which the writing rules do not allow."""
+    has = lambda b, text: re.search(rf"(?<!\w){re.escape(b.lower())}(?!\w)", text.lower())
+    ok = {a.lower() for a in allowed}
+    return any(b.lower() not in ok and has(b, kw) and not has(b, page) for b in BRANDS)
+
+
+def usable(kw):
+    return bool(re.fullmatch(r"[\x20-\x7e]{3,100}", kw)) and bool(tokens(kw)) and not FOREIGN & set(kw.lower().split())
+
+
 # ---------- Google Trends ----------
+def related(topic):
+    """Searches around a topic in the last 3 months: the fastest growing with their growth, then the most common."""
+    time.sleep(3)
+    q = download_google_trends_explore(topic, geo="", timeframe="today 3-m", include_geo=False, cache="disk", cache_ttl=86400)["related_queries"]
+    return [(r["query"], str(r["formatted_value"])) for r in q["rising"]], [r["query"] for r in q["top"]]
+
+
+def trending_now(titles):
+    """This week's trending searches that are about what the website covers."""
+    count = Counter(w for t in titles for w in tokens(t))
+    known = {w for w, n in count.items() if n > 1 and not w.isdigit()} - COMMON
+    rows = [r for geo in ("US", "GB") for r in download_google_trends_csv(geo=geo, hours=168, category="business", output_format="dict")]
+    out = []
+    for r in rows:
+        want = {w for w in tokens(r["Trends"]) if not w.isdigit()}
+        if len(want & known) >= 2 and len(want & known) >= 0.6 * len(want):
+            out.append(r["Trends"].lower())
+    return distinct(out, 15)
+
+
 def averages(keywords):
     """12-month worldwide average interest per keyword, all on one scale."""
     time.sleep(3)
@@ -186,6 +272,20 @@ class Site:
             lines.append("Main pages: " + "; ".join(dict.fromkeys(main[:30])))
         return "\n".join(line for line in lines if line)
 
+    def facts(self, url):
+        """What a product page says, without its menus."""
+        soup = BeautifulSoup(self.get(url).content, "html.parser")
+        title = soup.title.get_text(" ", strip=True) if soup.title else ""
+        meta = soup.find("meta", attrs={"name": "description"}) or {}
+        for t in soup(["script", "style", "noscript", "svg", "nav", "header", "footer", "form"]):
+            if not (t.name == "header" and t.find("h1")):
+                t.decompose()
+        root = soup.find("main") or soup.find("article") or soup.body or soup
+        h1 = root.find("h1") or soup.find("h1")
+        return link_facts(url) | {"title": title[:200], "h1": h1.get_text(" ", strip=True)[:200] if h1 else "",
+                "description": meta.get("content", "").strip()[:400], "headings": [h.get_text(" ", strip=True)[:120] for h in root.find_all(["h2", "h3"])][:25],
+                "text": re.sub(r"\s+", " ", root.get_text(" ", strip=True))[:6000]}
+
     def page(self, url):
         """Real title and main headings."""
         soup = BeautifulSoup(self.get(url).content, "html.parser")
@@ -193,6 +293,11 @@ class Site:
         h1 = soup.find("h1")
         title = h1.get_text(" ", strip=True) if h1 else ""
         return title[:200] or title_from(url), [h.get_text(" ", strip=True)[:90] for h in root.find_all("h2")][:12]
+
+
+def link_facts(url, text=""):
+    """What the link alone says, for websites that do not let apps read them. The person can paste the page's text."""
+    return {"slug": title_from(url) if urlsplit(url).path.strip("/") else "", "title": "", "h1": "", "description": "", "headings": [], "text": re.sub(r"\s+", " ", text).strip()[:6000]}
 
 
 def host_of(url):
@@ -238,13 +343,15 @@ def tokens(text):
     return out
 
 
-def overlaps(keyword, pages, limit=8):
-    """Closest existing pages. Rare shared words count more than common ones such as 'trading'."""
+def prepared(pages):
+    """The work shared by every comparison, so many keywords can be checked quickly."""
     pages = [(u, t, tokens(t)) for u, t in pages if not is_news(u)]
-    freq = {}
-    for _, _, tk in pages:
-        for w in tk:
-            freq[w] = freq.get(w, 0) + 1
+    return pages, Counter(w for _, _, tk in pages for w in tk)
+
+
+def overlaps(keyword, pages, limit=8, ready=None):
+    """Closest existing pages. Rare shared words count more than common ones such as 'trading'."""
+    pages, freq = ready or prepared(pages)
     weight = lambda w: math.log((len(pages) + 1) / (freq.get(w, 0) + 1)) + 0.3
     want = tokens(keyword)
     total = sum(map(weight, want)) or 1

@@ -15,6 +15,8 @@ The AI follows the Install steps in [AGENTS.md](AGENTS.md) and opens the app. Do
 ## Every time
 
 1. Type `/rankdesk` in a new chat. In ChatGPT, type `rankdesk` if the slash version is not accepted.
-2. Use the app in the browser beside the chat. When you press **Ask the AI**, the chat writes the answer and it appears in the app. If nothing happens, type `go` in the chat.
+2. On **Start**, add your website, brand name and product page links, then press **Find ideas**.
+3. Pick a keyword and press **Write**. **Product pages** has keywords that fit each page. **Articles** has searches that are growing and not on your site yet.
+4. When you press a button that uses the AI, the chat writes the answer and it appears in the app. If nothing happens, type `go` in the chat.
 
 Without an AI app, double-click `rankdesk.bat` on Windows.

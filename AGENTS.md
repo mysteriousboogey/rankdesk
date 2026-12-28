@@ -19,7 +19,7 @@ Run every command from the `rankdesk` folder.
 
 1. **Claude desktop app, in a chat whose project is the `rankdesk` folder:** start the preview server `rankdesk-windows` or `rankdesk-mac` from `.claude/launch.json`. It opens in the Browser pane.
 2. **Any other chat, the ChatGPT desktop app and other AI apps:** start it so that it keeps running after your command ends, then open `http://localhost:3000` in the built-in browser.
-   - Windows: `cmd /c start "RankDesk" /min rankdesk.bat --panel`
+   - Windows: `cmd /c start "RankDesk" /min .\rankdesk.bat --panel`
    - Mac or Linux: `nohup ./rankdesk.sh --panel >/dev/null 2>&1 &`
 3. If port 3000 is in use, or the app says it is already running, open the address it printed instead of starting another one. The app uses 3001 to 3010 when another program has 3000.
 4. It is ready when `http://localhost:3000/api/health` answers. The first start on a computer downloads what it needs and takes longer. If the AI app asks for approval to run it or use the internet, tell the user to allow it.
@@ -30,7 +30,7 @@ Then tell the user it is open, and go on to the next section.
 
 ## Answer tasks
 
-When the user presses **Ask the AI** in the app, it saves a task in `data/tasks/`.
+When the user presses a button that uses the AI, such as **Ask the AI**, **Write it** or **Fix with the AI**, the app saves a task in `data/tasks/`.
 
 1. Wait for a task with `rankdesk.bat wait` (Windows) or `./rankdesk.sh wait` (Mac or Linux). It ends as soon as there is one and prints `TASK` and the file's path. Waiting uses no tokens.
    - Run it in the background with the longest timeout available, if you are told when a background command ends. Start it again if it times out or prints `NO TASKS`.

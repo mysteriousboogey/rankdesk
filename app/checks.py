@@ -37,7 +37,8 @@ RISKY = ["guaranteed profit", "guaranteed return", "risk-free", "risk free", "no
          "always profitable", "easy money", "cannot lose", "can't lose"]
 BRANDS = """MetaTrader|MetaQuotes|MT4|MT5|cTrader|TradingView|eToro|Exness|XM|IG|Pepperstone|OANDA|Plus500|Binance|Coinbase|Kraken|Robinhood|
 Interactive Brokers|Charles Schwab|Forex.com|IC Markets|AvaTrade|Bloomberg|Reuters|Investopedia|Investing.com|Google|Microsoft|Amazon|
-Telegram|Reddit|YouTube|ZuluTrade|Myfxbook|FTMO|Vantage|FP Markets|Admirals|CMC Markets|Saxo""".replace("\n", "").split("|")
+Telegram|Reddit|YouTube|ZuluTrade|Myfxbook|FTMO|Vantage|FP Markets|Admirals|CMC Markets|Saxo|PU Prime|JustMarkets|Just Market|OKX|Bybit|Webull|Moomoo|Trading 212|HFM|
+RoboForex|FBS|Octa|Pocket Option|IQ Option|ThinkMarkets|FXCM|Swissquote""".replace("\n", "").split("|")
 
 
 def british(text, keyphrase=""):

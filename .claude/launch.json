@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "autoVerify": false,
   "configurations": [
-    { "name": "rankdesk-windows", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "rankdesk.bat", "--panel"], "port": 3000, "autoPort": false },
+    { "name": "rankdesk-windows", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", ".\\rankdesk.bat", "--panel"], "port": 3000, "autoPort": false },
     { "name": "rankdesk-mac", "runtimeExecutable": "sh", "runtimeArgs": ["rankdesk.sh", "--panel"], "port": 3000, "autoPort": false }
   ]
 }
