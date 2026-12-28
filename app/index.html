@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RankDesk</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1b2430;--soft:#5d6876;--line:#dfe3e8;--bg:#f5f6f8;--card:#fff;--accent:#1f4f8f;--accent-soft:#e8eff8;--good:#1c6b45;--good-bg:#e5f3eb;--warn:#8a5700;--warn-bg:#fcf1dc;--bad:#a32a24;--bad-bg:#fbe8e6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100vh}
+nav{background:var(--card);border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh}
+nav b{display:block;font-size:18px;padding:0 10px 16px}
+nav a{display:block;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;margin-bottom:2px}
+nav a:hover{background:var(--bg)}nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{padding:28px 28px 80px;max-width:1240px;width:100%}
+h1{font-size:23px;margin:0 0 4px;line-height:1.3}h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:0}
+p{margin:0 0 10px}.soft{color:var(--soft)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.btn{border:1px solid #c3cad3;background:var(--card);border-radius:6px;padding:7px 13px;cursor:pointer;text-decoration:none;display:inline-block;color:var(--ink)}
+.btn:hover:not(:disabled){border-color:var(--soft)}.btn:disabled{opacity:.5;cursor:default}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}.btn.main:hover:not(:disabled){background:#173d70}
+.btn.quiet{border-color:transparent;background:none;color:var(--soft);padding:4px 8px}.btn.quiet:hover{color:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{border:1px solid #c3cad3;border-radius:6px;padding:6px 9px;background:#fff;max-width:100%}
+textarea{width:100%;resize:vertical}label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.scroll{overflow-x:auto}table.data{border-collapse:collapse;width:100%}
+.data th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.data td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.data input{width:78px}.data{font-size:14px}.data select{width:128px;padding:6px 3px}.data select.s{width:88px}.data td:first-child{min-width:150px}.nw{white-space:nowrap}.data td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:13px;background:#eceff2;white-space:nowrap}
+.good{background:var(--good-bg);color:var(--good)}.warn{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}
+.steps{display:flex;gap:4px;margin:16px 0;flex-wrap:wrap}
+.steps button{flex:1 1 110px;border:0;border-top:3px solid var(--line);background:none;text-align:left;padding:8px 4px;color:var(--soft);cursor:pointer}
+.steps button:disabled{cursor:default;opacity:.65}.steps .done{border-color:#8fb0d8;color:var(--ink)}.steps .on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.notice{border-radius:6px;padding:10px 14px;margin-bottom:14px;background:var(--accent-soft)}.notice.bad{background:var(--bad-bg)}
+.editor{border:1px solid #c3cad3;border-radius:0 0 6px 6px;padding:18px 24px;min-height:420px;max-height:70vh;overflow:auto;background:#fff}
+.editor h2{font-size:20px;margin:22px 0 8px}.editor h3{font-size:16px;margin:16px 0 6px}.editor table{border-collapse:collapse}.editor td,.editor th{border:1px solid var(--line);padding:6px 10px}
+.bar{border:1px solid #c3cad3;border-bottom:0;border-radius:6px 6px 0 0;padding:6px;background:#fafbfc}
+.edit{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px}
+.edit del,.edit ins{display:block;text-decoration:none;padding:6px 10px;border-radius:4px;margin-top:5px;font-size:14px;overflow-wrap:anywhere}
+.edit del{background:var(--bad-bg)}.edit ins{background:var(--good-bg)}
+.check{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-weight:400;font-size:15px;margin:0}
+ul{margin:6px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
+dialog{border:1px solid var(--line);border-radius:8px;padding:20px;width:min(440px,90vw)}dialog::backdrop{background:#1b243066}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:10px 18px;max-width:80vw;z-index:9}#toast:empty{display:none}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.app>div{min-width:0}nav{position:static;height:auto;padding:12px;border-right:0;border-bottom:1px solid var(--line)}nav b{padding-bottom:6px}nav a{display:inline-block}main{padding:18px 14px 60px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Main"><b>RankDesk</b><a href="#/keywords">Keywords</a><a href="#/content">Content</a><a href="#/site">Website</a><a href="#/settings">Settings</a></nav>
+<div><div id="warn" role="alert"></div><main id="main"></main></div>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="ask"><form method="dialog"><p id="ask-t"></p><input id="ask-i" style="width:100%;margin-bottom:12px" aria-labelledby="ask-t"><div class="row"><button class="btn main" value="ok">OK</button><button class="btn" value="">Cancel</button></div></form></dialog>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], main = $('#main');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = n => n == null ? '' : Number(n).toLocaleString('en-GB');
+let toastTimer, S, P, step, filter = {show: 'shortlist', type: '', intent: ''}, dirty = false, pollKey = '';
+const toast = m => { $('#toast').textContent = m; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').textContent = '', 5000); };
+
+async function api(path, body, method) {
+  const form = body instanceof FormData;
+  const r = await fetch('/api/' + path, {method: method || (body ? 'POST' : 'GET'), headers: {'X-RankDesk': '1', ...(body && !form ? {'Content-Type': 'application/json'} : {})}, body: form ? body : body && JSON.stringify(body)})
+    .catch(() => { throw Error('The app has stopped. Type /rankdesk in the chat to start it again.'); });
+  if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || 'Something went wrong. Reload the page and try again.');
+  return r.headers.get('Content-Type').includes('json') ? r.json() : r;
+}
+// Runs a button's action, stops double clicks and shows any error
+async function act(btn, fn) { if (btn) btn.disabled = true; try { await fn(); } catch (e) { toast(e.message); } finally { if (btn) btn.disabled = false; } }
+const on = (sel, fn, ev = 'click') => $$(sel).forEach(el => el.addEventListener(ev, () => act(ev === 'click' ? el : null, () => fn(el))));
+async function copy(text, html) {
+  try {
+    if (html) await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type: 'text/html'}), 'text/plain': new Blob([text], {type: 'text/plain'})})]);
+    else await navigator.clipboard.writeText(text);
+  } catch {
+    // Older way, for browsers inside AI apps that block the clipboard
+    const fill = e => { e.preventDefault(); e.clipboardData.setData('text/plain', text); if (html) e.clipboardData.setData('text/html', html); };
+    document.addEventListener('copy', fill); const ok = document.execCommand('copy'); document.removeEventListener('copy', fill);
+    if (!ok) throw Error('This browser blocked copying. Open the same address in Chrome or Edge to copy.');
+  }
+}
+
+// Own dialog, because the browsers inside AI apps do not all support confirm() and prompt()
+const ask = (text, input) => new Promise(done => { const d = $('#ask'), i = $('#ask-i'); $('#ask-t').textContent = text; i.hidden = !input; i.value = ''; d.returnValue = '';
+  d.onclose = () => done(d.returnValue === 'ok' && (input ? i.value.trim() : true)); d.showModal(); });
+
+// ---------- Pages ----------
+async function route() {
+  if (dirty && !await ask('Leave without saving your changes?')) return;
+  dirty = false; clearInterval(route.t);
+  const [, page = 'keywords', id] = (location.hash || '#/keywords').split('/');
+  $$('nav a').forEach(a => a.classList.toggle('on', a.hash === '#/' + page));
+  try {
+    S = await api('state');
+    warn();
+    if (page === 'content' && id) { step = null; await openProject(id); }
+    else await ({keywords, content, site, settings}[page] || keywords)();
+  } catch (e) { main.innerHTML = `<div class="notice bad">${esc(e.message)}</div>`; }
+}
+addEventListener('hashchange', route);
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+const jobBox = () => `<div id="job" aria-live="polite"></div>`;
+function watchJob(done) {
+  const show = j => $('#job') && ($('#job').innerHTML = j.error ? `<div class="notice bad">${esc(j.error)}</div>` : j.message ? `<div class="notice row between"><span>${esc(j.message)}</span>${j.running ? '<button class="btn" onclick="act(this,()=>api(\'stop\',{}))">Stop</button>' : ''}</div>` : '');
+  show(S.job); clearInterval(route.t);
+  if (S.job.running) route.t = setInterval(async () => {
+    try { S = await api('state'); } catch (e) { clearInterval(route.t); return toast(e.message); }
+    // Do not redraw while the person is typing in the table
+    if (!S.job.running) { clearInterval(route.t); act(null, done); } else show(S.job);
+  }, 2000);
+}
+
+const TREND = {Likely: 'good', Borderline: 'warn', Unlikely: ''};
+function keywords() {
+  const rank = k => k.sv >= 1000 ? 0 : k.sv != null ? 4 : {Likely: 1, Borderline: 2, Unlikely: 5}[k.label] ?? 3;
+  const views = {shortlist: k => k.sv != null || ['Likely', 'Borderline'].includes(k.label), verified: k => k.sv >= 1000, check: k => k.sv == null && ['Likely', 'Borderline'].includes(k.label), all: () => true};
+  const list = S.keywords.filter(k => views[filter.show](k) && (!filter.type || k.purpose === filter.type) && (!filter.intent || k.intent === filter.intent)).sort((a, b) => rank(a) - rank(b) || (a.sv ? a.kd - b.kd : b.estimate - a.estimate));
+  const known = S.keywords.filter(k => k.source === 'Ahrefs' && k.sv && k.estimate != null && k.keyword !== S.anchor);
+  const close = known.filter(k => (k.estimate >= 1000) === (k.sv >= 1000)).length;
+  const opt = (vals, cur) => vals.map(v => `<option${v === cur ? ' selected' : ''}>${v}</option>`).join('');
+  main.innerHTML = `<div class="row between"><div><h1>Keywords</h1><p class="soft">Find keywords, confirm the volume in Ahrefs or Semrush, then start writing.</p></div>
+    <div class="row"><button class="btn" id="screen">Screen unchecked</button><button class="btn main" id="find">Find new keywords</button></div></div>${jobBox()}
+    ${S.settings.website && S.settings.brand ? '' : '<div class="notice">New here? <a href="#/site">Add your website and brand name</a>, then <a href="#/settings">add a few starting terms</a>. After that, add one keyword below with its Ahrefs volume so new ones can be compared with it.</div>'}
+    ${known.length ? `<p class="small soft">Google Trends put ${close} of your ${known.length} known Ahrefs keywords on the right side of 1,000.</p>` : ''}
+    <details class="card"><summary>Add keywords yourself</summary>
+      <label for="paste">One per line. Volume and difficulty are optional, after a comma: running shoes, 1400, 58</label><textarea id="paste" rows="4"></textarea>
+      <div class="row" style="margin-top:8px"><span>Volumes come from</span><select id="src" aria-label="Source"><option>Ahrefs</option><option>Semrush</option></select><button class="btn" id="add">Add</button></div></details>
+    <div class="card"><div class="row" style="margin-bottom:10px">
+      <select id="f-show" aria-label="Show">${Object.entries({shortlist: 'Shortlist', check: 'Needs my check', verified: 'Verified, 1,000+', all: 'All keywords'}).map(([v, t]) => `<option value="${v}"${filter.show === v ? ' selected' : ''}>${t} (${S.keywords.filter(views[v]).length})</option>`).join('')}</select>
+      <select id="f-type" aria-label="Use"><option value="">Articles and product pages</option>${opt(['Article', 'Product page'], filter.type)}</select>
+      <select id="f-intent" aria-label="Type"><option value="">All types</option>${opt(['Informational', 'Conversional', 'Navigational', 'Transactional'], filter.intent)}</select></div>
+    ${list.length ? `<div class="scroll"><table class="data"><thead><tr><th>Keyword</th><th>For</th><th>Type</th><th>Trends estimate</th><th>Volume</th><th>Difficulty</th><th>Source</th><th></th></tr></thead><tbody>${list.map(k => `<tr data-id="${k.id}">
+      <td><strong>${esc(k.keyword)}</strong></td><td><select data-f="purpose" aria-label="For">${opt(['Article', 'Product page'], k.purpose)}</select></td>
+      <td><select data-f="intent" aria-label="Type">${opt(['Informational', 'Conversional', 'Navigational', 'Transactional'], k.intent)}</select></td>
+      <td>${k.keyword === S.anchor ? '<span class="tag">Comparison keyword</span>' : k.label ? `<span class="tag ${TREND[k.label]}">${k.label}</span>` : '<span class="soft">Not screened</span>'}</td>
+      <td><input data-f="sv" aria-label="Volume" value="${fmt(k.sv)}" placeholder="e.g. 1.4k"></td><td><input data-f="kd" aria-label="Difficulty" value="${k.kd ?? ''}" style="width:52px"></td>
+      <td><select class="s" data-f="source" aria-label="Source">${['', 'Ahrefs', 'Semrush'].map(v => `<option value="${v}"${v === k.source ? ' selected' : ''}>${v || 'Not set'}</option>`).join('')}</select></td>
+      <td class="nw"><button class="btn${k.sv >= 1000 ? ' main' : ''}" data-use ${k.sv >= 1000 ? '' : 'disabled title="Enter a volume of 1,000 or more first"'}>Use</button><button class="btn quiet" data-hide aria-label="Hide ${esc(k.keyword)}">Hide</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="soft">Nothing here yet. Press “Find new keywords”, or choose “All keywords”.</p>'}</div>
+    <p class="small soft">Trends estimates come from comparing worldwide interest with a keyword you have confirmed. They are not search volumes.</p>`;
+  const go = path => async () => { await api(path, {}); S = await api('state'); keywords(); };
+  on('#find', go('find')); on('#screen', go('screen'));
+  on('#add', async () => { const r = await api('keywords', {text: $('#paste').value, source: $('#src').value}); toast(`${r.added} added${r.skipped.length ? `. Could not read: ${r.skipped.join('; ')}` : ''}${r.unsure.length ? `. Added without a volume: ${r.unsure.join('; ')}. If the last number is the volume, put a comma before it` : ''}`); filter.show = 'all'; S = await api('state'); keywords(); });
+  for (const [id, f] of [['#f-show', 'show'], ['#f-type', 'type'], ['#f-intent', 'intent']]) on(id, el => { filter[f] = el.value; keywords(); }, 'change');
+  on('[data-f]', async el => { await api('keywords/' + el.closest('tr').dataset.id, {[el.dataset.f]: el.value}); S = await api('state');
+    const k = S.keywords.find(k => k.id == el.closest('tr').dataset.id), b = el.closest('tr').querySelector('[data-use]');
+    b.disabled = !(k.sv >= 1000); b.classList.toggle('main', k.sv >= 1000); if (el.dataset.f === 'sv') el.value = fmt(k.sv); }, 'change');
+  on('[data-hide]', async el => { await api('keywords/' + el.closest('tr').dataset.id, {hidden: 1}); el.closest('tr').remove(); });
+  on('[data-use]', async el => { toast('Checking published pages'); const {id} = await api('projects', {keyword_id: +el.closest('tr').dataset.id}); location.hash = '#/content/' + id; });
+  watchJob(keywords);
+}
+
+const STAGE = {topics: 'Choosing a topic', brief: 'Brief', draft: 'Ready to draft', check: 'Checking', publish: 'Ready to publish', published: 'Published'};
+function content() {
+  main.innerHTML = `<h1>Content</h1><p class="soft">Every article and product page you have started.</p><div class="card">${S.projects.length ? `<div class="scroll"><table class="data"><thead><tr><th>Title</th><th>Keyword</th><th>For</th><th>Stage</th><th>Last change</th><th></th></tr></thead><tbody>${S.projects.map(p => `<tr><td><a href="#/content/${p.id}">${esc(p.title || 'No topic yet')}</a></td><td>${esc(p.keyword)}</td><td>${p.purpose}</td><td><span class="tag ${p.stage === 'published' ? 'good' : ''}">${STAGE[p.stage]}</span></td><td>${esc(p.updated.slice(0, 16))}</td><td><button class="btn quiet" data-del="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p>Nothing started yet.</p><a class="btn main" href="#/keywords">Choose a keyword</a>'}</div>`;
+  on('[data-del]', async el => { if (!await ask('Delete this and all its versions? This cannot be undone.')) return; await api('projects/' + el.dataset.del, null, 'DELETE'); route(); });
+}
+
+function warn() {
+  const y = S.sync;
+  $('#warn').innerHTML = y.conflict ? `<div class="notice bad row between" style="margin:0;border-radius:0"><span>GitHub has newer work from another laptop, and this laptop has new work too. Which do you want to use?</span><span class="row"><button class="btn" data-keep="github">Use GitHub’s</button><button class="btn" data-keep="here">Keep this laptop’s</button></span></div>` : y.error ? `<div class="notice bad" style="margin:0;border-radius:0">${esc(y.error)}</div>` : '';
+  on('[data-keep]', async el => {
+    if (!await ask(el.dataset.keep === 'here' ? 'Replace the work on GitHub with the work on this laptop? The GitHub version will be lost.' : 'Replace the work on this laptop with the version on GitHub? A copy of this laptop’s work is kept in the data folder.')) return;
+    await api('sync', {keep: el.dataset.keep}); await route(); });
+}
+
+async function site() {
+  const pages = await api('site'), folder = p => new URL(p.url).pathname.split('/').filter(Boolean).slice(0, -1).join(' / ') || 'main';
+  main.innerHTML = `<h1>Main website</h1><p class="soft">The site you write for. The app crawls it to learn about the company, avoid repeating published articles and suggest internal links.</p>${jobBox()}
+    <div class="card"><div class="row" style="align-items:flex-end"><div style="flex:2 1 260px"><label for="web">Website link</label><input id="web" style="width:100%" value="${esc(S.settings.website)}" placeholder="www.example.com"></div>
+      <div style="flex:1 1 180px"><label for="brand">Brand name</label><input id="brand" style="width:100%" value="${esc(S.settings.brand)}"></div><button class="btn main" id="load">${S.site.count ? 'Save and crawl again' : 'Save and crawl'}</button></div>
+      <label for="about">About the company</label><p class="small soft" style="margin:0 0 4px">Filled in from the website on the first crawl. The AI sees this with every topic and draft, so correct anything that is wrong.</p><textarea id="about" rows="6">${esc(S.about)}</textarea><button class="btn" id="saveabout" style="margin-top:8px">Save description</button></div>
+    <div class="card"><div class="row between"><h2>${fmt(S.site.count)} pages ${S.host ? 'on ' + esc(S.host) : 'yet'}</h2>${pages.length ? '<input id="q" type="search" placeholder="Search pages" aria-label="Search pages">' : ''}</div>
+      <p class="soft">${S.site.updated ? `Titles and headings read from ${fmt(S.site.read)}. Last crawled ${esc(S.site.updated)}.` : 'Not crawled yet. Until it is, the app cannot spot repeated topics.'}</p><div id="pages"></div></div>
+    <details class="card"><summary>Add pages by hand</summary><label for="urls">One address per line</label><textarea id="urls" rows="4"></textarea><button class="btn" id="addurls" style="margin-top:8px">Add pages</button></details>`;
+  const list = () => {
+    const q = ($('#q')?.value || '').toLowerCase(), hit = pages.filter(p => (p.title + p.url + p.outline.join(' ')).toLowerCase().includes(q));
+    $('#pages').innerHTML = hit.length ? `<div class="scroll"><table class="data"><thead><tr><th>Page</th><th>Section</th><th>Covers</th></tr></thead><tbody>${hit.slice(0, 100).map(p => `<tr><td style="min-width:240px"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></td><td>${esc(folder(p))}</td><td class="small">${p.read ? esc(p.outline.join(' · ')) || 'No headings' : '<span class="soft">Not read</span>'}</td></tr>`).join('')}</tbody></table></div>${hit.length > 100 ? `<p class="small soft" style="margin:8px 0 0">Showing 100 of ${fmt(hit.length)}. Search to narrow it down.</p>` : ''}` : pages.length ? '<p class="soft">No page matches.</p>' : '';
+  };
+  list(); $('#q')?.addEventListener('input', list);
+  on('#load', async () => { if (S.job.running) throw Error('Wait for the current job to finish or press Stop.'); await api('settings', {website: $('#web').value, brand: $('#brand').value}); await api('site', {}); S = await api('state'); await site(); });
+  on('#saveabout', async () => { await api('settings', {about: $('#about').value}); S = await api('state'); toast('Description saved'); });
+  on('#addurls', async () => { toast(`${(await api('site/add', {text: $('#urls').value})).added} added`); S = await api('state'); await site(); });
+  watchJob(site);
+}
+
+function settings() {
+  const f = {product_seeds: ['Starting terms for product pages', 'One per line. “Find new keywords” builds on these.', 7], article_seeds: ['Starting terms for articles', 'One per line.', 7], allowed: ['Allowed third-party names', 'Names articles may mention, separated by commas. Leave empty to flag them all.', 2], taxonomy: ['WordPress content types and categories', 'Paste the ones you use so the AI picks from them.', 4]};
+  main.innerHTML = `<h1>Settings</h1><div class="card">${Object.entries(f).map(([k, [t, h, r]]) => `<label for="s-${k}">${t}</label><p class="small soft" style="margin:0 0 4px">${h}</p><textarea id="s-${k}" rows="${r}">${esc(S.settings[k])}</textarea>`).join('')}<button class="btn main" id="save" style="margin-top:12px">Save settings</button></div>
+    <div class="card row between"><div><h2>Backup</h2><p class="soft" style="margin:0">A copy of your keywords, drafts and history.</p></div><div class="row"><a class="btn" href="/api/backup">Download backup</a><label class="btn" style="margin:0;font-weight:400;font-size:15px">Restore a backup<input type="file" accept=".db" id="restore" hidden></label></div></div>
+    <div class="card"><h2>Use the same work on other laptops</h2><p class="soft">${S.sync.repo ? esc(S.sync.saved ? `Connected. Last saved ${S.sync.saved}.` : 'Connected. Not saved yet.') : 'Off. Your work is only on this computer. To share it between your laptops, create an empty private repository on GitHub and paste its link here on each laptop.'}</p>
+      <label for="repo">Private GitHub repository</label><div class="row"><input id="repo" style="flex:1" value="${esc(S.sync.repo)}" placeholder="https://github.com/you/my-data"><button class="btn" id="connect">${S.sync.repo ? 'Update' : 'Connect'}</button></div></div>`;
+  on('#connect', async () => { toast('Connecting. Sign in to GitHub if a window opens.'); await api('sync/connect', {repo: $('#repo').value}); await route(); });
+  on('#restore', async el => { const file = el.files[0]; el.value = ''; if (!file || !await ask('Replace everything in the app with this backup?')) return; const f = new FormData(); f.append('file', file); await api('restore', f); toast('Backup restored'); await route(); }, 'change');
+  on('#save', async () => { await api('settings', Object.fromEntries(Object.keys(f).map(k => [k, $('#s-' + k).value]))); toast('Settings saved'); });
+}
+
+// ---------- One piece of content ----------
+async function openProject(id) {
+  P = await api('projects/' + id);
+  if (P.notice) toast(P.notice);
+  step ||= P.stage === 'published' ? 'publish' : P.stage;
+  drawProject();
+  // Picks up answers from the AI beside the app
+  clearInterval(route.t);
+  pollKey = P.updated;
+  route.t = setInterval(async () => {
+    if (dirty || !$('.handoff')) return;
+    const p = await api('projects/' + id).catch(() => null);
+    if (p && p.notice) toast(p.notice);
+    if (p && P.waiting.length > p.waiting.length && !$('.handoff textarea')?.value) { P = p; if (p.updated !== pollKey) { step = p.stage; toast('The AI’s answer was added'); } pollKey = p.updated; drawProject(); }
+  }, 4000);
+}
+const reload = async (s) => { dirty = false; step = s || step; await openProject(P.id); };
+const send = (action, body) => api(`projects/${P.id}/${action}`, body);
+
+const handoff = (kind, title, note) => `<div class="card handoff" data-kind="${kind}"><h2>${title}</h2><p class="soft">${note}</p>
+  ${P.waiting.includes(kind) ? `<div class="notice row between" style="margin:0"><span><strong>Waiting for the AI in your chat.</strong> The answer appears here by itself. If the chat is not working on it, type <strong>go</strong> there.</span><button class="btn" data-cancel>Cancel</button></div>` : '<button class="btn main" data-ask>Ask the AI</button>'}
+  <details style="margin-top:12px"><summary class="soft">Use a different chat instead</summary><div class="row" style="margin-top:10px"><button class="btn" data-copy>Copy instructions</button><span class="soft small">Paste them into any AI chat, then paste its whole reply here.</span></div>
+  <textarea rows="4" style="margin:8px 0" aria-label="AI reply"></textarea><button class="btn" data-import>Add reply</button></details></div>`;
+
+function drawProject() {
+  const names = {topics: 'Topic', brief: 'Brief', draft: 'Draft', check: 'Check and fix', publish: 'Publish'}, order = Object.keys(names);
+  const ready = {topics: 1, brief: P.topic, draft: P.brief, check: P.html, publish: P.html}, at = order.indexOf(P.stage === 'published' ? 'publish' : P.stage);
+  main.innerHTML = `<p class="small"><a href="#/content">Content</a></p><h1>${esc(P.meta.title || P.topic?.title || P.keyword)}</h1>
+    <p class="soft">${esc(P.keyword)} · ${fmt(P.sv)} searches a month (${esc(P.source || 'source not set')}) · difficulty ${P.kd ?? 'not set'} · ${P.intent} · ${P.purpose}</p>
+    <div class="steps">${order.map((s, i) => `<button data-step="${s}" class="${s === step ? 'on' : i < at || P.stage === 'published' ? 'done' : ''}" ${ready[s] ? '' : 'disabled'} ${s === step ? 'aria-current="step"' : ''}>${i + 1}. ${names[s]}</button>`).join('')}</div><div id="body"></div>`;
+  $('#body').innerHTML = {topics, brief, draft, check, publish}[step]();
+  on('[data-step]', async el => { if (dirty && !await ask('Leave without saving your changes?')) return; dirty = false; step = el.dataset.step; drawProject(); });
+  const kindOf = el => `projects/${P.id}/task/${el.closest('.handoff').dataset.kind}`;
+  on('[data-ask]', async el => { await api(kindOf(el), {}); await reload(); });
+  on('[data-cancel]', async el => { await api(kindOf(el), null, 'DELETE'); await reload(); });
+  on('[data-copy]', async el => { const {text} = await api(`projects/${P.id}/task/${el.closest('.handoff').dataset.kind}`); await copy(text); toast('Copied'); });
+  on('[data-import]', async el => { const box = el.closest('.handoff'), kind = box.dataset.kind; await api(`projects/${P.id}/result/${kind}`, {text: box.querySelector('textarea').value}); box.querySelector('textarea').value = ''; await reload(kind === 'topics' ? 'topics' : 'check'); toast('Added'); });
+  ({topics: bindTopics, brief: bindBrief, check: bindCheck, publish: bindPublish}[step] || (() => {}))();
+}
+
+function topics() {
+  const q = encodeURIComponent(`site:${S.host} ${P.keyword}`);
+  const same = P.overlap.some(o => o.level === 'Same topic');
+  return `<div class="card"><div class="row between"><h2>Already published</h2><div class="row"><a class="btn" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Check on Google</a><button class="btn" id="again">Check again</button></div></div>
+    ${!P.site_loaded ? '<p class="notice bad">The website has not been crawled, so repeated topics cannot be spotted. <a href="#/site">Crawl it first</a>.</p>' : P.overlap.length ? `<p class="soft">${same ? 'Something close already exists, so the new piece needs a different angle.' : 'Related pages exist, but none is clearly the same topic.'}</p>${P.overlap.map(o => `<div class="row" style="padding:4px 0"><span class="tag ${o.level === 'Same topic' ? 'warn' : ''}">${o.level}</span><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.title)}</a></div>`).join('')}` : '<p class="soft">No similar page found.</p>'}
+    <p class="small soft">Found a page on Google that is missing here? <a href="#/site">Add it</a>, then press “Check again”.</p></div>
+    ${P.topics.length ? `<div class="row between" style="margin-bottom:10px"><h2 style="margin:0">Choose one topic</h2></div><div class="grid">${P.topics.map((t, i) => `<div class="card" style="margin:0;display:flex;flex-direction:column;gap:8px"><div class="row">${t.strong ? '<span class="tag good">Strongest</span>' : ''}${P.topic?.title === t.title ? '<span class="tag">Chosen</span>' : ''}${t.near[0]?.level === 'Same topic' ? '<span class="tag warn">Close to a published page</span>' : ''}</div><h3>${esc(t.title)}</h3><p style="margin:0">${esc(t.angle)}</p><p class="small soft" style="margin:0">${esc(t.covers)}</p><p class="small" style="margin:0"><strong>Also targets:</strong> ${esc(t.secondary_keywords.join(', '))} <span class="soft">(volume not checked)</span></p><p class="small" style="margin:0"><strong>How it differs:</strong> ${esc(t.overlap)}</p><button class="btn main" data-pick="${i}" style="margin-top:auto;align-self:flex-start">Choose</button></div>`).join('')}</div><br>` : ''}
+    ${handoff('topics', P.topics.length ? 'Get different topics' : 'Get topic ideas', 'The AI suggests 8 to 12 topics that avoid what is already published.')}`;
+}
+function bindTopics() {
+  on('#again', async () => { await send('overlap', {}); await reload(); });
+  on('[data-pick]', async el => { if (P.html && !await ask('A draft already exists. Choosing another topic replaces the brief but keeps the draft until you add a new one. Continue?')) return; await send('select', {index: +el.dataset.pick}); await reload('brief'); });
+}
+
+const brief = () => `<div class="card"><h2>Review the brief</h2><p class="soft">The AI writes from this. Change anything you like.</p><textarea id="brief" rows="22" aria-label="Brief">${esc(P.brief)}</textarea><button class="btn main" id="approve" style="margin-top:10px">Approve brief</button></div>`;
+function bindBrief() { on('#brief', () => dirty = true, 'input'); on('#approve', async () => { await send('brief', {brief: $('#brief').value}); await reload('draft'); }); }
+
+const draft = () => handoff('draft', P.html ? 'Write it again' : 'Write the draft', P.html ? 'This replaces the current draft. The old one stays in the version history.' : 'The AI writes the article, metadata, FAQs and image plan in one go, using your rules.');
+
+const COLOUR = {'Passed': 'good', 'Needs improvement': 'warn', 'Failed': 'bad', 'Manual verification required': 'warn', 'Not applicable': ''};
+function check() {
+  const c = P.checks, count = s => c.filter(x => x.status === s).length, todo = c.filter(x => !['Passed', 'Not applicable'].includes(x.status)), r = P.review, m = P.meta;
+  const line = x => `<tr><td style="width:210px"><span class="tag ${COLOUR[x.status]}">${x.status}</span></td><td><strong>${esc(x.name)}</strong><div class="small soft">${esc(x.note)}</div></td><td>${esc(x.value)}</td></tr>`;
+  const metaEdits = Object.entries(r.meta || {});
+  const LABEL = {title: 'Title', seo_title: 'SEO title', meta_description: 'Meta description', slug: 'URL slug', synonyms: 'Synonyms', content_type: 'Content type', category: 'Category', primary_category: 'Primary category'};
+  return `<div class="card"><div class="row between"><h2>${count('Passed')} passed, ${count('Failed') + count('Needs improvement')} to fix, ${count('Manual verification required')} for you to check</h2><button class="btn main" data-step="publish">Continue to publish</button></div>
+    <div class="scroll"><table class="data"><tbody>${todo.map(line).join('')}</tbody></table></div><details style="margin-top:10px"><summary>Show passed checks</summary><div class="scroll"><table class="data"><tbody>${c.filter(x => !todo.includes(x)).map(line).join('')}</tbody></table></div></details>
+    <p class="small soft" style="margin:10px 0 0">These follow Yoast’s guidance but will not match its score exactly.</p></div>
+    ${(r.edits?.length || metaEdits.length) ? `<div class="card"><h2>Suggested fixes</h2><p class="soft">Untick anything you disagree with. Nothing changes until you approve.</p>
+      ${r.edits.map((e, i) => `<div class="edit"><input type="checkbox" data-e="${i}" aria-label="Accept fix" ${e.ok ? 'checked' : 'disabled'}><div><strong>${esc(e.reason)}</strong>${e.ok ? '' : ' <span class="tag bad">Text not found, so it cannot be applied</span>'}<del>${esc(e.find)}</del><ins>${esc(e.replace) || '(removed)'}</ins></div></div>`).join('')}
+      ${metaEdits.map(([k, v]) => `<div class="edit"><input type="checkbox" data-m="${k}" aria-label="Accept fix" checked><div><strong>${LABEL[k]}</strong><del>${esc([].concat(m[k]).join(', '))}</del><ins>${esc([].concat(v).join(', '))}</ins></div></div>`).join('')}
+      <button class="btn main" id="apply">Apply ticked fixes</button></div>` : ''}
+    ${r.flags?.length ? `<div class="card"><h2>The AI flagged these for you</h2><ul>${r.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
+    ${m.facts_to_check.length ? `<div class="card"><h2>Facts to verify</h2><ul>${m.facts_to_check.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
+    ${handoff('review', 'Review and fix with the AI', 'The AI gets the failed checks, reviews style and accuracy, and suggests small edits instead of rewriting everything.')}
+    <div class="card"><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">Article</h2><button class="btn main" data-save>Save changes</button></div>
+      <div class="bar row"><button class="btn" data-cmd="formatBlock:h2">Heading 2</button><button class="btn" data-cmd="formatBlock:h3">Heading 3</button><button class="btn" data-cmd="formatBlock:p">Text</button><button class="btn" data-cmd="bold">Bold</button><button class="btn" data-cmd="insertUnorderedList">List</button><button class="btn" data-cmd="createLink">Link</button><button class="btn" data-cmd="unlink">Remove link</button></div>
+      <div class="editor" id="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Article">${P.html}</div></div>
+    <div class="card"><div class="row between"><h2>Metadata</h2><button class="btn main" data-save>Save changes</button></div>
+      ${Object.entries(LABEL).map(([k, t]) => `<label for="m-${k}">${t}${k === 'meta_description' ? ` <span class="soft" id="mdc"></span>` : ''}${k === 'synonyms' ? ' <span class="soft">(separate with commas)</span>' : ''}</label>${k === 'meta_description' ? `<textarea id="m-${k}" rows="2">${esc(m[k])}</textarea>` : `<input id="m-${k}" style="width:100%" value="${esc([].concat(m[k]).join(', '))}">`}`).join('')}</div>
+    <div class="card"><h2>Images</h2>${m.images.map((im, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><strong>${i ? `Image ${i + 1}, 638 × 410` : 'Cover, 393 × 179'}</strong><p>${esc(im.concept)}</p><p class="small soft">Place: ${esc(im.placement)}. Purpose: ${esc(im.purpose)}. Stock search: ${esc(im.stock_search)}</p><label for="alt-${i}">Alt text</label><input id="alt-${i}" data-alt="${i}" style="width:100%" value="${esc(im.alt)}"><div class="row" style="margin-top:8px"><button class="btn" data-prompt="${i}">Copy image prompt</button><label class="btn" style="margin:0;font-weight:400;font-size:15px">Resize and compress a file<input type="file" accept="image/*" data-img="${i}" hidden></label></div></div>`).join('') || '<p class="soft">No image plan in this draft.</p>'}</div>
+    <div class="card"><h2>Versions</h2>${P.versions.map((v, i) => `<div class="row between" style="padding:4px 0"><span>${esc(v.created)} · ${esc(v.note)}</span>${i ? `<button class="btn" data-restore="${v.id}">Restore</button>` : '<span class="tag">Current</span>'}</div>`).join('')}</div>`;
+}
+function bindCheck() {
+  const LIST = ['title', 'seo_title', 'meta_description', 'slug', 'synonyms', 'content_type', 'category', 'primary_category'];
+  const clash = () => { if (dirty) throw Error('Save your changes first.'); };
+  on('#ed,[id^=m-],[data-alt]', () => dirty = true, 'input');
+  const counter = () => $('#mdc').textContent = `(${$('#m-meta_description').value.length} of 155 characters)`; counter(); $('#m-meta_description').addEventListener('input', counter);
+  $$('[data-cmd]').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = async () => { let [c, v] = b.dataset.cmd.split(':'); if (c === 'createLink') { const sel = getSelection(); if (sel.isCollapsed || !$('#ed').contains(sel.anchorNode)) return toast('Select the words to link first.'); const r = sel.getRangeAt(0); if (!(v = await ask(`Paste the address on ${S.host}`, true))) return; $('#ed').focus(); sel.removeAllRanges(); sel.addRange(r); } else $('#ed').focus(); document.execCommand(c, false, v); dirty = true; }; });
+  $('#ed').addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+  on('[data-save]', async () => {
+    const meta = Object.fromEntries(LIST.map(k => [k, $('#m-' + k).value])); meta.synonyms = meta.synonyms.split(',');
+    meta.images = P.meta.images.map((im, i) => ({...im, alt: $(`[data-alt="${i}"]`).value}));
+    await send('save', {html: $('#ed').innerHTML, meta}); await reload(); toast('Saved and checked again'); });
+  on('#apply', async () => { clash(); const r = await send('edits', {edits: $$('[data-e]:checked').map(x => +x.dataset.e), meta: $$('[data-m]:checked').map(x => x.dataset.m)}); await reload(); toast(r.failed.length ? `Applied, except: ${r.failed.join('; ')}` : 'Fixes applied and checked again'); });
+  on('[data-restore]', async el => { clash(); await send('restore', {version: +el.dataset.restore}); await reload(); toast('Restored'); });
+  on('[data-prompt]', async el => { await copy(P.meta.images[el.dataset.prompt].prompt || ''); toast('Image prompt copied'); });
+  on('[data-img]', async el => { if (!el.files[0]) return; const f = new FormData(); f.append('file', el.files[0]); f.append('type', +el.dataset.img ? 'article' : 'cover'); f.append('name', `${P.meta.slug}-${+el.dataset.img + 1}`); el.value = '';
+    const r = await api('image', f), a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `${P.meta.slug || 'image'}-${+el.dataset.img + 1}.jpg`; a.click(); toast('Saved to your Downloads folder'); }, 'change');
+}
+
+function publish() {
+  const m = P.meta, open = P.checks.filter(c => ['Failed', 'Needs improvement'].includes(c.status));
+  return `${P.stage === 'published' ? `<div class="notice">Published at <a href="${esc(P.url)}" target="_blank" rel="noopener">${esc(P.url)}</a></div>` : open.length ? `<div class="notice">${open.length} checks still need work: ${esc(open.map(c => c.name).join(', '))}.</div>` : ''}
+    <div class="card"><h2>Copy into WordPress</h2><p class="soft">Paste the title into the post title and the article into the body.</p><div class="row"><button class="btn" data-c="title">Copy title</button><button class="btn main" data-c="article">Copy article</button><button class="btn" data-c="code">Copy as HTML code</button><button class="btn" data-c="plain">Copy plain text</button><a class="btn" href="/api/projects/${P.id}/export?download=1">Download HTML</a></div><p class="small soft" style="margin:10px 0 0">If the contents list links do not work in the preview, use “Copy as HTML code” and paste it into the code editor.</p></div>
+    <div class="card"><h2>Copy the SEO fields</h2><table class="data"><tbody>${[['Focus keyphrase', P.keyword], ['Synonyms', m.synonyms.join(', ')], ['SEO title', m.seo_title], ['Meta description', m.meta_description], ['URL slug', m.slug], ['Content type', m.content_type], ['Category', m.category], ['Primary category', m.primary_category]].map(([k, v]) => `<tr><td style="width:150px"><strong>${k}</strong></td><td>${esc(v)}</td><td style="width:80px"><button class="btn" data-v="${esc(v)}" aria-label="Copy ${k}">Copy</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="card"><h2>Final checklist</h2>${P.checklist_items.map(i => `<label class="check"><input type="checkbox" data-tick value="${esc(i)}" ${P.checklist.includes(i) ? 'checked' : ''}>${esc(i)}</label>`).join('')}
+      ${P.stage === 'published' ? '' : `<label for="url">Published page address</label><div class="row"><input id="url" style="flex:1" placeholder="https://${esc(S.host)}/..."><button class="btn main" id="done">Mark as published</button></div>`}</div>`;
+}
+function bindPublish() {
+  on('[data-c]', async el => { const {html} = await api(`projects/${P.id}/export`), d = document.createElement('div'); d.innerHTML = html;
+    d.querySelectorAll('h2,h3,p,li,tr').forEach(x => x.append('\n')); const plain = d.textContent.replace(/\n{3,}/g, '\n\n').trim();
+    await ({title: () => copy(P.meta.title), article: () => copy(plain, html), code: () => copy(html), plain: () => copy(plain)}[el.dataset.c])(); toast('Copied'); });
+  on('[data-v]', async el => { await copy(el.dataset.v); toast('Copied'); });
+  on('[data-tick]', async () => { P.checklist = $$('[data-tick]:checked').map(x => x.value); await send('checklist', {done: P.checklist}); }, 'change');
+  on('#done', async () => { await send('publish', {url: $('#url').value}); await reload('publish'); toast('Marked as published'); });
+}
+route();
+</script>
+</body>
+</html>

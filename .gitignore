@@ -1,0 +1,4 @@
+# Your keywords, drafts and backups stay out of the code
+/data/
+*.db
+__pycache__/
