@@ -108,7 +108,7 @@ async function askVolume(k, starting) {
 // ---------- Pages ----------
 async function route() {
   if (dirty && !await ask('Leave without saving your changes?')) return;
-  dirty = false; clearInterval(route.t); if ($('#toast').textContent === 'Getting it ready…') $('#toast').textContent = '';
+  dirty = false; clearInterval(route.t); clearInterval(route.s); if ($('#toast').textContent === 'Getting it ready…') $('#toast').textContent = '';
   const [, page = 'start', id] = (location.hash || '#/start').split('/');
   try {
     S = await api('state');
@@ -225,9 +225,10 @@ function warn() {
 }
 
 async function settings() {
-  const pages = await api('site');
+  clearInterval(route.s);
+  const pages = await api('site'), hint = await api('suggest');
   const f = {article_seeds: ['Topics you write about', 'One per line. Article ideas come from these. Empty it and the app works them out from your website again.', 6], allowed: ['Other names you may mention', 'Separate them with commas. Every other company or platform name is flagged.', 2], taxonomy: ['WordPress content types and categories', 'Paste the ones you use, so the AI picks from them.', 3]};
-  main.innerHTML = `<h1>Settings</h1><p class="soft">Everything here is optional.</p>${jobBox()}
+  main.innerHTML = `<h1>Settings</h1><p class="soft">Everything here is optional.</p>${jobBox()}${S.settings.website ? '<div id="hint" aria-live="polite" style="margin-top:20px"></div>' : ''}
     <form id="f" style="margin-top:28px">${S.settings.website ? `<div class="field"><label for="about">About your company</label><p class="hint">The AI reads this before every topic and draft. Correct anything that is wrong.</p><textarea id="about" rows="5">${esc(S.about)}</textarea></div>` : ''}
       ${Object.entries(f).map(([k, [t, h, r]]) => `<div class="field"><label for="s-${k}">${t}</label><p class="hint">${h}</p><textarea id="s-${k}" rows="${r}">${esc(S.settings[k])}</textarea></div>`).join('')}<button class="btn main">Save settings</button></form>
     <section style="border:0"><details><summary>Pages on your website (${fmt(pages.length)})</summary><div><p class="soft">${S.site.updated ? `Used to spot repeated topics and suggest links. Last read ${day(S.site.updated)}.` : 'Not read yet. Until it is, the app cannot spot repeated topics.'}</p>
@@ -237,10 +238,24 @@ async function settings() {
       <details><summary>Backup</summary><div><p class="soft">A copy of your keywords, drafts and history.</p><div class="row"><a class="btn" href="/api/backup">Download backup</a><label class="btn">Restore a backup<input type="file" accept=".db" id="restore" class="skip"></label></div></div></details>
       <details ${S.sync.repo ? 'open' : ''}><summary>Use the same work on other laptops</summary><div><p class="soft">${S.sync.repo ? esc(S.sync.saved ? `Connected. Last saved ${day(S.sync.saved)}.` : 'Connected. Not saved yet.') : 'Your work is only on this computer. To share it, create an empty private repository on GitHub and paste its link here on each laptop.'}</p>
         <label for="repo">Private GitHub repository</label><div class="row" style="flex-wrap:nowrap"><input id="repo" autocomplete="off" spellcheck="false" value="${esc(S.sync.repo)}" placeholder="https://github.com/you/my-data"><button class="btn" id="connect">${S.sync.repo ? 'Update' : 'Connect'}</button></div></div></details></section>`;
+  // Suggestions only go into empty boxes and count once the person saves them
+  const boxes = () => ['#about', ...Object.keys(f).map(k => '#s-' + k)].map(s => $(s)).filter(Boolean);
+  const drawHint = h => {
+    let filled = 0;
+    boxes().forEach(b => { const v = h.values[b.id.replace('s-', '')]; if (v && !b.value.trim()) { b.value = v; b.dataset.hint = 1; } if (b.dataset.hint) filled++; });
+    $('#hint').innerHTML = h.waiting ? '<div class="note row between"><span><strong>The AI in your chat is working on it.</strong> The suggestions appear here by themselves. If nothing happens, type <strong>go</strong> in the chat.</span><button class="btn" id="hint-stop">Cancel</button></div>'
+      : filled ? `<div class="note good">The AI filled in ${plural(filled, 'empty box', 'empty boxes')}. Check the text, then press Save settings.</div>`
+      : boxes().some(b => !b.value.trim()) ? '<div class="row"><button class="btn main" id="hint-ask">Fill in with the AI</button><span class="soft small">It suggests text for the empty boxes from your Start page links.</span></div>' : '';
+    on('#hint-ask', async () => { await api('suggest', {}); await waitHint(); });
+    on('#hint-stop', async () => { await api('suggest', null, 'DELETE'); await waitHint(); });
+  };
+  const waitHint = async () => { clearInterval(route.s); const h = await api('suggest'); if (!$('#hint')) return; if (h.notice) toast(h.notice); drawHint(h);
+    if (h.waiting) route.s = setInterval(async () => { const n = await api('suggest').catch(() => null); if (!n || !$('#hint')) return; if (n.notice) toast(n.notice); if (!n.waiting) { clearInterval(route.s); drawHint(n); } }, 4000); };
+  if ($('#hint')) { if (hint.notice) toast(hint.notice); drawHint(hint); if (hint.waiting) waitHint().catch(e => toast(e.message)); }
   const list = () => { const q = $('#q').value.toLowerCase(), hit = pages.filter(p => (p.title + p.url + p.outline.join(' ')).toLowerCase().includes(q));
     $('#pages').innerHTML = hit.length ? `<table><tbody>${hit.slice(0, 50).map(p => `<tr><td style="overflow-wrap:anywhere"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></td></tr>`).join('')}</tbody></table>${hit.length > 50 ? `<p class="small soft" style="margin-top:8px">Showing 50 of ${fmt(hit.length)}. Search to narrow them down.</p>` : ''}` : '<p class="soft" style="margin-top:10px">No page matches.</p>'; };
   if ($('#q')) { list(); $('#q').addEventListener('input', list); }
-  $('#f').addEventListener('submit', e => { e.preventDefault(); act($('#f button'), async () => { await api('settings', Object.fromEntries([...Object.keys(f).map(k => [k, $('#s-' + k).value]), ...($('#about') ? [['about', $('#about').value]] : [])])); toast('Settings saved'); }); });
+  $('#f').addEventListener('submit', e => { e.preventDefault(); act($('#f button'), async () => { await api('settings', Object.fromEntries([...Object.keys(f).map(k => [k, $('#s-' + k).value]), ...($('#about') ? [['about', $('#about').value]] : [])])); toast('Settings saved'); if ($('#hint')) { boxes().forEach(b => delete b.dataset.hint); await waitHint(); } }); });
   on('#crawl', async () => { await api('site', {}); S = await api('state'); watchJob(settings); });
   on('#addurls', async () => { toast(`${plural((await api('site/add', {text: $('#urls').value})).added, 'page')} added`); await route(); });
   on('#connect', async () => { toast('Connecting. Sign in to GitHub if a window opens.'); await api('sync/connect', {repo: $('#repo').value}); await route(); });

@@ -148,6 +148,16 @@ if __name__ == "__main__":
     call("site", {}); wait(); assert not app.job["error"], app.job
     st = call("state"); assert st["site"]["count"] == len(SITE) + 2 and st["site"]["read"] == len(SITE), st["site"]
     assert "A CFD broker." in st["about"] and "Mt5" in st["about"]
+    # The AI suggests settings, and nothing counts until the person saves
+    call("suggest", {}); task = app.TASKS / app.suggest_name(); t = task.read_text(encoding="utf-8"); res = app.RESULTS / task.name
+    assert str(res) in t and "Reply in the chat" not in t and "www.brand.example" in t and call("suggest")["waiting"]
+    def reply(text): res.write_text(text, encoding="utf-8"); os.utime(res, (1, 1)); return call("suggest")
+    r = reply("nothing useful"); assert r["waiting"] and "asked again" in r["notice"] and "REJECTED" in task.read_text(encoding="utf-8")
+    had = call("state"); r = reply('```json\n{"about": "A broker.", "article_seeds": ["gold trading", " "], "allowed": ["TradingView", "cTrader"], "taxonomy": []}\n```')
+    assert not r["waiting"] and not r["notice"] and r["values"] == {"about": "A broker.", "article_seeds": "gold trading", "allowed": "TradingView, cTrader", "taxonomy": ""} and not task.exists() and not res.exists()
+    assert call("state")["settings"] == had["settings"] and call("state")["about"] == had["about"]
+    call("settings", {"about": had["about"]}); assert call("suggest")["values"] == {}
+    call("suggest", {}); call("suggest", method="DELETE"); assert not call("suggest")["waiting"]
     # The crawler stays on the site and never reaches the local network
     site = research.Site("https://www.brand.example")
     for bad in ("https://www.brand.example/moved/", "https://notbrand.example/"):
